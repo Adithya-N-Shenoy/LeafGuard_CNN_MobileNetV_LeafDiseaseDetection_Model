@@ -1,0 +1,14 @@
+flask
+tensorflow
+keras
+opencv-python
+numpy
+pandas
+matplotlib
+seaborn
+scikit-learn
+pillow
+google-generativeai
+plotly
+gunicorn
+requests

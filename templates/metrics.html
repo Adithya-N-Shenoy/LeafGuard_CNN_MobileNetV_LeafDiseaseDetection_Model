@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard - LeafGuard AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    <style>
+        /* Previous CSS styles remain the same, adding new styles for metrics */
+        
+        .metric-explanation {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid var(--neon-blue);
+        }
+        
+        .metric-good {
+            border-left-color: var(--neon-green);
+            background: rgba(0, 255, 136, 0.1);
+        }
+        
+        .metric-bad {
+            border-left-color: var(--neon-pink);
+            background: rgba(255, 0, 128, 0.1);
+        }
+        
+        .metric-warning {
+            border-left-color: #ffd43b;
+            background: rgba(255, 212, 59, 0.1);
+        }
+        
+        .formula-box {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 204, 255, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .performance-metric {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .performance-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+        
+        .performance-label {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.8;
+        }
+        
+        .interpretation-box {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .impact-high {
+            color: var(--neon-pink);
+            font-weight: bold;
+        }
+        
+        .impact-medium {
+            color: #ffd43b;
+            font-weight: bold;
+        }
+        
+        .impact-low {
+            color: var(--neon-green);
+            font-weight: bold;
+        }
+        
+        .graph-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .graph-title {
+            color: var(--neon-blue);
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .graph-img {
+            width: 100%;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="animated-bg"></div>
+    
+    <!-- Particle Background -->
+    <div class="particles" id="particles"></div>
+    
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark glass-navbar" style="background: rgba(0, 0, 0, 0.8) !important;">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-leaf me-2" style="color: var(--neon-green);"></i>
+                <span class="brand-text" style="background: linear-gradient(45deg, var(--neon-green), var(--neon-blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">LeafGuard AI</span>
+            </a>
+            <div class="navbar-nav ms-auto">
+                  <a class="nav-link" href="/">Home</a>
+                <a class="nav-link" href="/metrics">Analytics</a>
+                <a class="nav-link active" href="/evaluation">Evaluation</a>
+                <a class="nav-link" href="/about">About</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <!-- Main Header -->
+        <div class="section-header animate__animated animate__fadeInDown">
+            <h1>
+                <i class="fas fa-chart-network me-3"></i>Analytics Dashboard
+            </h1>
+            <p class="lead text-muted">Real-time performance metrics and AI model insights</p>
+        </div>
+
+        <!-- Key Metrics Cards -->
+        <div class="row mb-5">
+            <div class="col-md-3 mb-4 animate__animated animate__fadeInUp">
+                <div class="glass-card metric-card">
+                    <div class="metric-icon">
+                        <i class="fas fa-bullseye"></i>
+                    </div>
+                    <h3 class="metric-value">{{ safe_round(metrics.accuracy, 2) }}%</h3>
+                    <p class="metric-label">Model Accuracy</p>
+                    <div class="progress">
+                        <div class="progress-bar" style="width: {{ metrics.accuracy }}%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4 animate__animated animate__fadeInUp" style="animation-delay: 0.1s;">
+                <div class="glass-card metric-card">
+                    <div class="metric-icon">
+                        <i class="fas fa-chart-bar"></i>
+                    </div>
+                    <h3 class="metric-value">{{ metrics.total_predictions }}</h3>
+                    <p class="metric-label">Total Predictions</p>
+                    <div class="progress">
+                        <div class="progress-bar" style="width: {{ [metrics.total_predictions, 100] | min }}%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4 animate__animated animate__fadeInUp" style="animation-delay: 0.2s;">
+                <div class="glass-card metric-card">
+                    <div class="metric-icon">
+                        <i class="fas fa-check-double"></i>
+                    </div>
+                    <h3 class="metric-value">{{ metrics.correct_predictions }}</h3>
+                    <p class="metric-label">Correct Predictions</p>
+                    <div class="progress">
+                        {% if metrics.total_predictions > 0 %}
+                        <div class="progress-bar" style="width: {{ (metrics.correct_predictions / metrics.total_predictions) * 100 }}%"></div>
+                        {% else %}
+                        <div class="progress-bar" style="width: 0%"></div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4 animate__animated animate__fadeInUp" style="animation-delay: 0.3s;">
+                <div class="glass-card metric-card">
+                    <div class="metric-icon">
+                        <i class="fas fa-bug"></i>
+                    </div>
+                    <h3 class="metric-value">{{ metrics.disease_stats | length }}</h3>
+                    <p class="metric-label">Diseases Detected</p>
+                    <div class="progress">
+                        <div class="progress-bar" style="width: {{ [(metrics.disease_stats | length * 10), 100] | min }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Visualizations Section -->
+        <div class="section-header">
+            <h2><i class="fas fa-chart-line me-2"></i>Performance Visualizations</h2>
+        </div>
+
+        <div class="row mb-5">
+            <!-- Performance Radar -->
+            <div class="col-md-6 mb-4 animate__animated animate__fadeInLeft">
+                <div class="graph-container">
+                    <h4 class="graph-title">
+                        <i class="fas fa-radar-chart me-2"></i>Performance Radar
+                    </h4>
+                    {% if metrics.performance_radar %}
+                        <img src="{{ metrics.performance_radar }}" alt="Performance Radar Chart" class="graph-img">
+                    {% else %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-radar-chart fa-3x mb-3"></i>
+                            <p>Performance radar will appear here</p>
+                            <small>After collecting sufficient prediction data</small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            
+
+        
+
+        <!-- Confusion Matrix Analysis Section -->
+        <div class="section-header">
+            <h2><i class="fas fa-project-diagram me-2"></i>Confusion Matrix Analysis</h2>
+        </div>
+
+        <div class="row mb-5">
+            <!-- Confusion Matrix Table -->
+            <div class="col-md-6 mb-4 animate__animated animate__fadeInLeft">
+                <div class="glass-card p-4">
+                    <h4 class="mb-4">
+                        <i class="fas fa-table me-2"></i>Confusion Matrix
+                        <small class="text-info ms-2">
+                            {% if metrics.total_predictions == 0 %}
+                                (Awaiting Data)
+                            {% else %}
+                                (Based on {{ metrics.total_predictions }} predictions)
+                            {% endif %}
+                        </small>
+                    </h4>
+                    
+                    {% if metrics.confusion_matrix_data %}
+                    <div class="table-responsive">
+                        <table class="table table-dark text-center">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th colspan="2" class="text-center bg-dark">
+                                        <strong>Predicted Label</strong>
+                                    </th>
+                                    <th class="bg-dark">Actual Total</th>
+                                </tr>
+                                <tr>
+                                    <th></th>
+                                    <th class="bg-success">
+                                        <i class="fas fa-leaf me-1"></i>
+                                        Healthy
+                                    </th>
+                                    <th class="bg-danger">
+                                        <i class="fas fa-bug me-1"></i>
+                                        Diseased
+                                    </th>
+                                    <th class="bg-dark"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th class="bg-success align-middle">
+                                        <i class="fas fa-leaf me-1"></i>
+                                        Actual<br>Healthy
+                                    </th>
+                                    <td class="matrix-cell true-positive">
+                                        <strong>{{ metrics.confusion_matrix_data[0][0] }}</strong>
+                                        <br>
+                                        <small class="text-success">True Negative (TN)</small>
+                                        <br>
+                                        <small>✅ Correct rejection</small>
+                                    </td>
+                                    <td class="matrix-cell false-positive">
+                                        <strong>{{ metrics.confusion_matrix_data[0][1] }}</strong>
+                                        <br>
+                                        <small class="text-danger">False Positive (FP)</small>
+                                        <br>
+                                        <small>❌ False alarm</small>
+                                    </td>
+                                    <td class="bg-dark align-middle">
+                                        <strong>{{ metrics.confusion_matrix_data[0][0] + metrics.confusion_matrix_data[0][1] }}</strong>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-danger align-middle">
+                                        <i class="fas fa-bug me-1"></i>
+                                        Actual<br>Diseased
+                                    </th>
+                                    <td class="matrix-cell false-negative">
+                                        <strong>{{ metrics.confusion_matrix_data[1][0] }}</strong>
+                                        <br>
+                                        <small class="text-danger">False Negative (FN)</small>
+                                        <br>
+                                        <small>❌ Missed disease</small>
+                                    </td>
+                                    <td class="matrix-cell true-negative">
+                                        <strong>{{ metrics.confusion_matrix_data[1][1] }}</strong>
+                                        <br>
+                                        <small class="text-success">True Positive (TP)</small>
+                                        <br>
+                                        <small>✅ Correct detection</small>
+                                    </td>
+                                    <td class="bg-dark align-middle">
+                                        <strong>{{ metrics.confusion_matrix_data[1][0] + metrics.confusion_matrix_data[1][1] }}</strong>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-dark">Predicted Total</th>
+                                    <td class="bg-dark">
+                                        <strong>{{ metrics.confusion_matrix_data[0][0] + metrics.confusion_matrix_data[1][0] }}</strong>
+                                    </td>
+                                    <td class="bg-dark">
+                                        <strong>{{ metrics.confusion_matrix_data[0][1] + metrics.confusion_matrix_data[1][1] }}</strong>
+                                    </td>
+                                    <td class="bg-dark">
+                                        <strong>{{ metrics.total_predictions }}</strong>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <div class="loading-dots">
+                                <div></div>
+                                <div></div>
+                                <div></div>
+                                <div></div>
+                            </div>
+                            <p class="text-muted mt-3">Generating confusion matrix...</p>
+                            <p class="text-muted small">
+                                Analyze leaves and provide feedback to visualize model performance.
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Performance Metrics -->
+            <div class="col-md-6 mb-4 animate__animated animate__fadeInRight">
+                <div class="glass-card p-4">
+                    <h4 class="mb-4">
+                        <i class="fas fa-calculator me-2"></i>Performance Metrics
+                    </h4>
+                    
+                    {% if metrics.confusion_matrix_data and metrics.total_predictions > 0 %}
+                    {% set tp = metrics.confusion_matrix_data[1][1] %}
+                    {% set tn = metrics.confusion_matrix_data[0][0] %}
+                    {% set fp = metrics.confusion_matrix_data[0][1] %}
+                    {% set fn = metrics.confusion_matrix_data[1][0] %}
+                    
+                    <!-- Calculate Metrics -->
+                    {% set accuracy = ((tp + tn) / metrics.total_predictions * 100) if metrics.total_predictions > 0 else 0 %}
+                    {% set precision = (tp / (tp + fp) * 100) if (tp + fp) > 0 else 0 %}
+                    {% set recall = (tp / (tp + fn) * 100) if (tp + fn) > 0 else 0 %}
+                    {% set f1_score = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0 %}
+                    
+                    <div class="row text-center mb-4">
+                        <div class="col-6 mb-3">
+                            <div class="performance-metric">
+                                <div class="performance-value" style="color: var(--neon-green);">
+                                    {{ safe_round(precision, 1) }}%
+                                </div>
+                                <div class="performance-label">Precision</div>
+                                <small class="text-muted">TP / (TP + FP)</small>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="performance-metric">
+                                <div class="performance-value" style="color: var(--neon-blue);">
+                                    {{ safe_round(recall, 1) }}%
+                                </div>
+                                <div class="performance-label">Recall</div>
+                                <small class="text-muted">TP / (TP + FN)</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="performance-metric">
+                                <div class="performance-value" style="color: var(--neon-purple);">
+                                    {{ safe_round(f1_score, 1) }}%
+                                </div>
+                                <div class="performance-label">F1-Score</div>
+                                <small class="text-muted">Harmonic Mean</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="performance-metric">
+                                <div class="performance-value" style="color: var(--neon-green);">
+                                    {{ safe_round(accuracy, 1) }}%
+                                </div>
+                                <div class="performance-label">Accuracy</div>
+                                <small class="text-muted">(TP + TN) / Total</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulas -->
+                    <div class="formula-box">
+                        <h6><i class="fas fa-square-root-variable me-2"></i>Formulas:</h6>
+                        <div class="small">
+                            <strong>Accuracy</strong> = (TP + TN) / Total = ({{ tp }} + {{ tn }}) / {{ metrics.total_predictions }}<br>
+                            <strong>Precision</strong> = TP / (TP + FP) = {{ tp }} / ({{ tp }} + {{ fp }})<br>
+                            <strong>Recall</strong> = TP / (TP + FN) = {{ tp }} / ({{ tp }} + {{ fn }})<br>
+                            <strong>F1-Score</strong> = 2 × (Precision × Recall) / (Precision + Recall)
+                        </div>
+                    </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-calculator fa-3x mb-3 text-muted"></i>
+                            <p class="text-muted">Performance metrics will appear here</p>
+                            <p class="text-muted small">After collecting prediction data</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Explanation Section -->
+        {% if metrics.confusion_matrix_data and metrics.total_predictions > 0 %}
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="glass-card p-4 animate__animated animate__fadeInUp">
+                    <h4 class="mb-4">
+                        <i class="fas fa-info-circle me-2"></i>Confusion Matrix Interpretation
+                    </h4>
+                    
+                    <div class="row">
+                        <!-- True Positive -->
+                        <div class="col-md-6 mb-3">
+                            <div class="metric-explanation metric-good">
+                                <h6 class="text-success">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    True Positive (TP): {{ tp }}
+                                </h6>
+                                <p class="mb-1"><strong>Meaning:</strong> Model correctly identifies diseased leaves as diseased</p>
+                                <p class="mb-1"><strong>Example:</strong> Tomato leaf with Late Blight → Predicted as Diseased</p>
+                                <div class="interpretation-box">
+                                    <strong>Interpretation:</strong> 
+                                    <span class="impact-low">✅ Good performance</span> — Model is catching actual diseases
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- True Negative -->
+                        <div class="col-md-6 mb-3">
+                            <div class="metric-explanation metric-good">
+                                <h6 class="text-success">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    True Negative (TN): {{ tn }}
+                                </h6>
+                                <p class="mb-1"><strong>Meaning:</strong> Model correctly identifies healthy leaves as healthy</p>
+                                <p class="mb-1"><strong>Example:</strong> Healthy potato leaf → Predicted as Healthy</p>
+                                <div class="interpretation-box">
+                                    <strong>Interpretation:</strong> 
+                                    <span class="impact-low">✅ Correct rejection</span> — Model is correctly ignoring non-diseased leaves
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- False Positive -->
+                        <div class="col-md-6 mb-3">
+                            <div class="metric-explanation metric-warning">
+                                <h6 class="text-warning">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    False Positive (FP): {{ fp }}
+                                </h6>
+                                <p class="mb-1"><strong>Meaning:</strong> Model wrongly predicts healthy leaves as diseased</p>
+                                <p class="mb-1"><strong>Example:</strong> Healthy maize leaf → Predicted as Diseased</p>
+                                <div class="interpretation-box">
+                                    <strong>Interpretation:</strong> 
+                                    <span class="impact-medium">⚠️ False alarm</span> — Model is over-sensitive, may cause unnecessary treatments
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- False Negative -->
+                        <div class="col-md-6 mb-3">
+                            <div class="metric-explanation metric-bad">
+                                <h6 class="text-danger">
+                                    <i class="fas fa-times-circle me-2"></i>
+                                    False Negative (FN): {{ fn }}
+                                </h6>
+                                <p class="mb-1"><strong>Meaning:</strong> Model fails to detect disease, predicts diseased leaves as healthy</p>
+                                <p class="mb-1"><strong>Example:</strong> Leaf with Bacterial Blight → Predicted as Healthy</p>
+                                <div class="interpretation-box">
+                                    <strong>Interpretation:</strong> 
+                                    <span class="impact-high">🚨 Dangerous case</span> — Disease goes untreated, can lead to crop loss
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Summary -->
+                    <div class="alert alert-dark mt-3">
+                        <h6><i class="fas fa-lightbulb me-2"></i>Key Insights:</h6>
+                        <ul class="mb-0">
+                            <li><strong>High Precision</strong> ({{ safe_round(precision, 1) }}%) means when the model says "diseased", it's usually correct</li>
+                            <li><strong>High Recall</strong> ({{ safe_round(recall, 1) }}%) means the model catches most actual diseases</li>
+                            <li><strong>False Negatives are critical</strong> in agriculture - missing diseases can destroy crops</li>
+                            <li>Current model is better at <strong>{{ 'identifying healthy leaves' if tn > tp else 'detecting diseases' }}</strong></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Disease Statistics -->
+        <div class="section-header">
+            <h2><i class="fas fa-database me-2"></i>Disease Analytics</h2>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="glass-card p-4 animate__animated animate__fadeInUp">
+                    <h4 class="mb-4">
+                        <i class="fas fa-list-ul me-2"></i>Disease Detection Statistics
+                    </h4>
+                    {% if metrics.disease_stats %}
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Disease</th>
+                                        <th>Detections</th>
+                                        <th>Correct</th>
+                                        <th>Accuracy</th>
+                                        <th>Performance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for disease, stats in metrics.disease_stats.items() %}
+                                    <tr>
+                                        <td>
+                                            <i class="fas fa-bug me-2 text-warning"></i>
+                                            {{ disease }}
+                                        </td>
+                                        <td>{{ stats.count }}</td>
+                                        <td>{{ stats.correct }}</td>
+                                        <td>
+                                            {% if stats.count > 0 %}
+                                                {{ safe_round((stats.correct / stats.count) * 100, 1) }}%
+                                            {% else %}
+                                                0%
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="progress" style="height: 6px;">
+                                                {% if stats.count > 0 %}
+                                                <div class="progress-bar" 
+                                                     style="width: {{ (stats.correct / stats.count) * 100 }}%">
+                                                </div>
+                                                {% else %}
+                                                <div class="progress-bar" style="width: 0%"></div>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-database fa-4x mb-3 text-muted"></i>
+                            <p class="text-muted">No disease statistics available yet.</p>
+                            <p class="text-muted small">Start analyzing leaves to build comprehensive statistics.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Model Information -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="glass-card p-4 animate__animated animate__fadeInUp">
+                    <h4 class="mb-4">
+                        <i class="fas fa-info-circle me-2"></i>Model Information
+                    </h4>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Model Type:</strong> <span class="badge bg-primary">Convolutional Neural Network</span></p>
+                            <p><strong>Image Size:</strong> <span class="badge bg-secondary">224x224 pixels</span></p>
+                            <p><strong>Training Data:</strong> <span class="badge bg-info">PlantVillage Dataset</span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Classes Detected:</strong> <span class="badge bg-success">Multiple Diseases</span></p>
+                            <p><strong>Last Updated:</strong> <span class="badge bg-warning">Real-time</span></p>
+                            <p><strong>Performance:</strong> <span class="badge bg-success">Active Learning</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Call to Action -->
+        <div class="text-center mt-5 animate__animated animate__fadeInUp">
+            <a href="/" class="btn btn-neon btn-lg me-3">
+                <i class="fas fa-upload me-2"></i>Start Analyzing Leaves
+            </a>
+            <button class="btn btn-outline-light btn-lg" onclick="location.reload()">
+                <i class="fas fa-sync-alt me-2"></i>Refresh Analytics
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Create particle background
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            const particleCount = 50;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + 'vw';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Auto-refresh the page every 30 seconds
+        setTimeout(function() {
+            console.log('🔄 Auto-refreshing analytics data...');
+            location.reload();
+        }, 30000);
+
+        // Add some console logging for debugging
+        console.log('🚀 Analytics Dashboard Loaded');
+        console.log('📊 Total Predictions:', {{ metrics.total_predictions }});
+        console.log('🎯 Accuracy:', {{ safe_round(metrics.accuracy, 2) }} + '%');
+        {% if metrics.confusion_matrix_data %}
+        console.log('🔍 Confusion Matrix Data:', {{ metrics.confusion_matrix_data | tojson }});
+        {% endif %}
+        
+        // Initialize particles
+        createParticles();
+
+        // Add real-time update indicator
+        if ({{ metrics.total_predictions }} > 0) {
+            const indicator = document.createElement('div');
+            indicator.className = 'position-fixed bottom-0 end-0 m-3 p-2 glass-card';
+            indicator.innerHTML = `
+                <small class="text-success">
+                    <i class="fas fa-circle me-1"></i>
+                    Live Updates Enabled
+                </small>
+            `;
+            document.body.appendChild(indicator);
+        }
+
+        // Add smooth scrolling for better UX
+        document.addEventListener('DOMContentLoaded', function() {
+            const links = document.querySelectorAll('a[href^="#"]');
+            links.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const target = document.querySelector(this.getAttribute('href'));
+                    if (target) {
+                        target.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                });
+            });
+        });
+
+        // Animate progress bars on scroll
+        function animateProgressBars() {
+            const progressBars = document.querySelectorAll('.progress-bar');
+            progressBars.forEach(bar => {
+                const width = bar.style.width;
+                bar.style.width = '0%';
+                setTimeout(() => {
+                    bar.style.width = width;
+                }, 500);
+            });
+        }
+
+        // Animate when page loads
+        setTimeout(animateProgressBars, 1000);
+    </script>
+</body>
+</html>
